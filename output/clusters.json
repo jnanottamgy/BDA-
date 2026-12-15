@@ -1,0 +1,179 @@
+{
+  "k": 2,
+  "silhouette_by_k": {
+    "2": 0.4035,
+    "3": 0.2662,
+    "4": 0.2329,
+    "5": 0.2391,
+    "6": 0.2472
+  },
+  "features": [
+    "m01",
+    "m02",
+    "m03",
+    "m04",
+    "m05",
+    "m06",
+    "m07",
+    "m08",
+    "m09",
+    "m10",
+    "m11",
+    "m12",
+    "log_mean",
+    "ratio",
+    "diurnal_amp"
+  ],
+  "assignments": [
+    {
+      "city": "Aizawl",
+      "cluster": 0
+    },
+    {
+      "city": "Ernakulam",
+      "cluster": 0
+    },
+    {
+      "city": "Shillong",
+      "cluster": 0
+    },
+    {
+      "city": "Thiruvananthapuram",
+      "cluster": 1
+    },
+    {
+      "city": "Coimbatore",
+      "cluster": 0
+    },
+    {
+      "city": "Kochi",
+      "cluster": 0
+    },
+    {
+      "city": "Bengaluru",
+      "cluster": 1
+    },
+    {
+      "city": "Mumbai",
+      "cluster": 1
+    },
+    {
+      "city": "Amaravati",
+      "cluster": 1
+    },
+    {
+      "city": "Chandigarh",
+      "cluster": 1
+    },
+    {
+      "city": "Hyderabad",
+      "cluster": 1
+    },
+    {
+      "city": "Visakhapatnam",
+      "cluster": 1
+    },
+    {
+      "city": "Chennai",
+      "cluster": 1
+    },
+    {
+      "city": "Bhopal",
+      "cluster": 1
+    },
+    {
+      "city": "Amritsar",
+      "cluster": 1
+    },
+    {
+      "city": "Jaipur",
+      "cluster": 1
+    },
+    {
+      "city": "Kolkata",
+      "cluster": 1
+    },
+    {
+      "city": "Guwahati",
+      "cluster": 0
+    },
+    {
+      "city": "Talcher",
+      "cluster": 1
+    },
+    {
+      "city": "Jorapokhar",
+      "cluster": 1
+    },
+    {
+      "city": "Brajrajnagar",
+      "cluster": 1
+    },
+    {
+      "city": "Ahmedabad",
+      "cluster": 1
+    },
+    {
+      "city": "Patna",
+      "cluster": 1
+    },
+    {
+      "city": "Gurugram",
+      "cluster": 1
+    },
+    {
+      "city": "Lucknow",
+      "cluster": 1
+    },
+    {
+      "city": "Delhi",
+      "cluster": 1
+    }
+  ],
+  "summary": [
+    {
+      "cluster": 0,
+      "cities": [
+        "Aizawl",
+        "Ernakulam",
+        "Shillong",
+        "Coimbatore",
+        "Kochi",
+        "Guwahati"
+      ],
+      "mean_pm25": 32.49,
+      "ratio": 0.611,
+      "diurnal_amp": 2.115,
+      "winter_vs_monsoon": 2.26
+    },
+    {
+      "cluster": 1,
+      "cities": [
+        "Thiruvananthapuram",
+        "Bengaluru",
+        "Mumbai",
+        "Amaravati",
+        "Chandigarh",
+        "Hyderabad",
+        "Visakhapatnam",
+        "Chennai",
+        "Bhopal",
+        "Amritsar",
+        "Jaipur",
+        "Kolkata",
+        "Talcher",
+        "Jorapokhar",
+        "Brajrajnagar",
+        "Ahmedabad",
+        "Patna",
+        "Gurugram",
+        "Lucknow",
+        "Delhi"
+      ],
+      "mean_pm25": 61.54,
+      "ratio": 0.465,
+      "diurnal_amp": 1.679,
+      "winter_vs_monsoon": 3.23
+    }
+  ]
+}

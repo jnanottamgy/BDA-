@@ -1,0 +1,514 @@
+City,year,AQI_Bucket,count
+Amaravati,2019,Moderate,2025
+Delhi,2019,Moderate,105832
+Ahmedabad,2019,Moderate,809
+Jorapokhar,2019,Satisfactory,1451
+Bengaluru,2019,Moderate,25551
+Talcher,2019,Moderate,2621
+Talcher,2019,Good,37
+Coimbatore,2019,Satisfactory,3218
+Kolkata,2019,Very Poor,3431
+Amaravati,2018,Moderate,2381
+Delhi,2018,Moderate,80396
+Bengaluru,2018,Good,11359
+Mumbai,2018,Moderate,2176
+Mumbai,2018,Poor,76
+Brajrajnagar,2018,Poor,1008
+Amritsar,2018,Satisfactory,1712
+Jaipur,2018,Moderate,15682
+Jaipur,2018,Good,347
+Kolkata,2018,Moderate,781
+Visakhapatnam,2019,Poor,463
+Visakhapatnam,2019,Very Poor,428
+Patna,2019,Moderate,2901
+Chandigarh,2019,Moderate,1126
+Gurugram,2019,Very Poor,3017
+Bengaluru,2019,Poor,1554
+Bhopal,2019,Good,76
+Brajrajnagar,2019,Moderate,4028
+Amritsar,2019,Good,646
+Hyderabad,2019,Moderate,21198
+Patna,2018,Very Poor,2250
+Ahmedabad,2018,Severe,4732
+Jorapokhar,2018,Severe,245
+Thiruvananthapuram,2018,Good,952
+Jaipur,2018,Poor,2867
+Kolkata,2018,Severe,298
+Visakhapatnam,2019,Good,267
+Chandigarh,2019,Satisfactory,906
+Chandigarh,2019,Poor,476
+Delhi,2019,Good,4587
+Chennai,2019,Moderate,6917
+Patna,2018,Moderate,2695
+Amritsar,2018,Good,650
+Kolkata,2018,Satisfactory,2137
+Guwahati,2019,Very Poor,636
+Delhi,2019,Severe,31234
+Ahmedabad,2019,Poor,1555
+Bhopal,2019,Moderate,1409
+Amritsar,2019,Satisfactory,3891
+Jaipur,2019,Moderate,13842
+Chennai,2019,Satisfactory,13005
+Chennai,2019,Severe,105
+Lucknow,2019,Moderate,9402
+Kolkata,2019,Satisfactory,10224
+Kolkata,2019,Poor,4357
+Visakhapatnam,2018,Satisfactory,2599
+Visakhapatnam,2018,Severe,14
+Thiruvananthapuram,2018,Satisfactory,5306
+Talcher,2018,Very Poor,794
+Talcher,2018,Satisfactory,363
+Guwahati,2019,Poor,712
+Delhi,2019,Satisfactory,41011
+Shillong,2019,Very Poor,4
+Shillong,2019,Moderate,6
+Brajrajnagar,2019,Very Poor,384
+Jaipur,2019,Severe,112
+Jaipur,2019,Good,729
+Chennai,2019,Good,3513
+Amaravati,2018,Good,623
+Delhi,2018,Very Poor,72829
+Delhi,2018,Poor,48406
+Gurugram,2018,Moderate,2763
+Thiruvananthapuram,2018,Poor,78
+Chennai,2018,Good,1552
+Lucknow,2018,Good,1181
+Kolkata,2018,Good,487
+Amaravati,2019,Very Poor,160
+Guwahati,2019,Moderate,1815
+Patna,2019,Severe,835
+Delhi,2019,Poor,58556
+Gurugram,2019,Satisfactory,2928
+Thiruvananthapuram,2019,Moderate,1503
+Chennai,2019,Very Poor,694
+Chennai,2019,Poor,1393
+Coimbatore,2019,Good,179
+Visakhapatnam,2018,Good,245
+Ahmedabad,2018,Moderate,841
+Jorapokhar,2018,Poor,839
+Bengaluru,2018,Satisfactory,23457
+Mumbai,2018,Good,7
+Hyderabad,2018,Good,6556
+Lucknow,2018,Very Poor,9864
+Lucknow,2018,Moderate,5446
+Kolkata,2018,Very Poor,1779
+Gurugram,2019,Good,804
+Thiruvananthapuram,2019,Satisfactory,5213
+Bhopal,2019,Poor,610
+Coimbatore,2019,Moderate,249
+Lucknow,2019,Good,794
+Ahmedabad,2018,Poor,1077
+Jorapokhar,2018,Moderate,2347
+Amritsar,2018,Severe,67
+Hyderabad,2018,Poor,231
+Chennai,2018,Poor,1410
+Chennai,2018,Very Poor,509
+Lucknow,2018,Poor,3226
+Guwahati,2019,Good,1603
+Ahmedabad,2019,Satisfactory,12
+Bengaluru,2019,Very Poor,259
+Mumbai,2019,Moderate,16821
+Mumbai,2019,Good,12003
+Talcher,2019,Poor,770
+Jaipur,2019,Satisfactory,8635
+Lucknow,2019,Satisfactory,6894
+Kolkata,2019,Severe,401
+Amaravati,2018,Poor,450
+Delhi,2018,Severe,29932
+Gurugram,2018,Very Poor,4246
+Amritsar,2018,Very Poor,101
+Amritsar,2018,Moderate,4154
+Chennai,2018,Satisfactory,12071
+Lucknow,2018,Severe,1889
+Visakhapatnam,2019,Moderate,3725
+Guwahati,2019,Satisfactory,2369
+Guwahati,2019,Severe,69
+Chandigarh,2019,Very Poor,82
+Bengaluru,2019,Satisfactory,32751
+Mumbai,2019,Satisfactory,14030
+Bhopal,2019,Very Poor,109
+Brajrajnagar,2019,Poor,1218
+Brajrajnagar,2019,Good,95
+Talcher,2019,Severe,209
+Lucknow,2019,Severe,1246
+Patna,2018,Poor,1414
+Jorapokhar,2018,Good,38
+Thiruvananthapuram,2018,Moderate,2020
+Brajrajnagar,2018,Good,298
+Hyderabad,2018,Severe,8
+Amaravati,2019,Satisfactory,2690
+Patna,2019,Satisfactory,1537
+Delhi,2019,Very Poor,69669
+Gurugram,2019,Moderate,4772
+Jorapokhar,2019,Severe,151
+Thiruvananthapuram,2019,Good,1295
+Hyderabad,2019,Very Poor,78
+Jorapokhar,2018,Satisfactory,772
+Talcher,2018,Severe,330
+Amritsar,2018,Poor,332
+Chennai,2018,Moderate,6454
+Gurugram,2019,Severe,710
+Bengaluru,2019,Severe,29
+Mumbai,2019,Poor,3870
+Shillong,2019,Good,1002
+Brajrajnagar,2019,Satisfactory,950
+Talcher,2019,Very Poor,787
+Hyderabad,2019,Good,8665
+Kolkata,2019,Good,7469
+Jorapokhar,2018,Very Poor,433
+Bengaluru,2018,Moderate,13738
+Bengaluru,2018,Very Poor,319
+Mumbai,2018,Very Poor,43
+Brajrajnagar,2018,Very Poor,568
+Brajrajnagar,2018,Satisfactory,671
+Patna,2019,Very Poor,2114
+Patna,2019,Poor,1392
+Jorapokhar,2019,Poor,1186
+Bengaluru,2019,Good,11885
+Hyderabad,2019,Satisfactory,16499
+Brajrajnagar,2018,Moderate,3442
+Talcher,2018,Poor,620
+Chennai,2018,Severe,56
+Jorapokhar,2019,Moderate,3330
+Jorapokhar,2019,Good,119
+Talcher,2019,Satisfactory,1322
+Delhi,2018,Satisfactory,33387
+Gurugram,2018,Severe,615
+Gurugram,2018,Good,51
+Bengaluru,2018,Poor,862
+Mumbai,2018,Satisfactory,2544
+Hyderabad,2018,Moderate,24178
+Ahmedabad,2019,Very Poor,1920
+Gurugram,2019,Poor,2786
+Amritsar,2019,Very Poor,232
+Amritsar,2019,Severe,13
+Jaipur,2019,Very Poor,452
+Lucknow,2019,Very Poor,8592
+Amaravati,2018,Satisfactory,3266
+Visakhapatnam,2018,Moderate,3348
+Visakhapatnam,2018,Poor,658
+Patna,2018,Satisfactory,1271
+Delhi,2018,Good,2459
+Talcher,2018,Good,275
+Jaipur,2018,Severe,205
+Lucknow,2018,Satisfactory,4980
+Kolkata,2018,Poor,678
+Amaravati,2019,Poor,330
+Amaravati,2019,Good,1658
+Jorapokhar,2019,Very Poor,373
+Shillong,2019,Satisfactory,390
+Bhopal,2019,Satisfactory,305
+Jaipur,2019,Poor,1344
+Hyderabad,2019,Poor,441
+Lucknow,2019,Poor,4915
+Patna,2018,Severe,677
+Talcher,2018,Moderate,2639
+Visakhapatnam,2019,Satisfactory,2580
+Chandigarh,2019,Good,24
+Ahmedabad,2019,Severe,3662
+Mumbai,2019,Very Poor,379
+Amritsar,2019,Moderate,2865
+Amritsar,2019,Poor,447
+Kolkata,2019,Moderate,8534
+Visakhapatnam,2018,Very Poor,110
+Ahmedabad,2018,Very Poor,1573
+Gurugram,2018,Poor,1786
+Gurugram,2018,Satisfactory,1145
+Bengaluru,2018,Severe,67
+Jaipur,2018,Satisfactory,4303
+Jaipur,2018,Very Poor,906
+Hyderabad,2018,Satisfactory,17880
+Amaravati,2020,Satisfactory,2045
+Visakhapatnam,2020,Good,636
+Guwahati,2020,Satisfactory,767
+Bengaluru,2020,Satisfactory,20757
+Mumbai,2020,Moderate,12076
+Talcher,2020,Moderate,1361
+Talcher,2020,Good,84
+Amritsar,2020,Very Poor,5
+Jaipur,2020,Poor,209
+Chennai,2020,Good,3644
+Lucknow,2020,Severe,269
+Amaravati,2020,Moderate,315
+Thiruvananthapuram,2020,Poor,19
+Shillong,2020,Poor,17
+Jaipur,2020,Satisfactory,5863
+Hyderabad,2020,Moderate,5022
+Kolkata,2020,Poor,3331
+Gurugram,2020,Poor,1493
+Amritsar,2020,Satisfactory,2185
+Jaipur,2020,Moderate,6078
+Chennai,2020,Satisfactory,8356
+Visakhapatnam,2020,Very Poor,27
+Delhi,2020,Severe,3618
+Ahmedabad,2020,Moderate,1832
+Ahmedabad,2020,Poor,294
+Kochi,2020,Poor,49
+Mumbai,2020,Very Poor,303
+Shillong,2020,Moderate,222
+Coimbatore,2020,Good,795
+Coimbatore,2020,Moderate,231
+Visakhapatnam,2020,Moderate,1050
+Guwahati,2020,Very Poor,959
+Ernakulam,2020,Moderate,1313
+Ernakulam,2020,Satisfactory,1910
+Kochi,2020,Moderate,1727
+Shillong,2020,Good,1376
+Bhopal,2020,Very Poor,24
+Jaipur,2020,Good,139
+Hyderabad,2020,Poor,72
+Guwahati,2020,Good,1131
+Bengaluru,2020,Moderate,8547
+Bhopal,2020,Moderate,2525
+Bhopal,2020,Good,95
+Brajrajnagar,2020,Poor,288
+Talcher,2020,Poor,333
+Thiruvananthapuram,2020,Satisfactory,4231
+Mumbai,2020,Satisfactory,14546
+Shillong,2020,Satisfactory,1547
+Talcher,2020,Satisfactory,792
+Amritsar,2020,Poor,85
+Chennai,2020,Poor,211
+Lucknow,2020,Poor,2263
+Patna,2020,Satisfactory,4455
+Delhi,2020,Moderate,60860
+Brajrajnagar,2020,Very Poor,8
+Kochi,2020,Very Poor,18
+Chennai,2020,Moderate,3750
+Lucknow,2020,Very Poor,2337
+Lucknow,2020,Satisfactory,6588
+Delhi,2020,Satisfactory,30686
+Ahmedabad,2020,Satisfactory,862
+Jorapokhar,2020,Satisfactory,303
+Bengaluru,2020,Poor,232
+Amritsar,2020,Moderate,1214
+Amritsar,2020,Good,364
+Patna,2020,Good,981
+Delhi,2020,Good,2449
+Gurugram,2020,Very Poor,670
+Kolkata,2020,Very Poor,1517
+Kolkata,2020,Severe,28
+Amaravati,2020,Good,1717
+Guwahati,2020,Poor,677
+Patna,2020,Moderate,8311
+Chandigarh,2020,Moderate,732
+Chandigarh,2020,Satisfactory,2303
+Chandigarh,2020,Good,1212
+Gurugram,2020,Severe,80
+Thiruvananthapuram,2020,Moderate,524
+Mumbai,2020,Good,5821
+Bhopal,2020,Satisfactory,1239
+Hyderabad,2020,Good,3620
+Guwahati,2020,Severe,30
+Patna,2020,Poor,3072
+Jorapokhar,2020,Moderate,2812
+Thiruvananthapuram,2020,Good,1842
+Aizawl,2020,Satisfactory,606
+Hyderabad,2020,Satisfactory,14629
+Coimbatore,2020,Satisfactory,2227
+Patna,2019,Good,1
+Guwahati,2020,Moderate,768
+Delhi,2020,Poor,23316
+Jorapokhar,2020,Poor,494
+Kochi,2020,Satisfactory,1860
+Mumbai,2020,Poor,3448
+Bhopal,2020,Poor,142
+Brajrajnagar,2020,Moderate,1562
+Brajrajnagar,2020,Satisfactory,446
+Brajrajnagar,2020,Good,84
+Talcher,2020,Very Poor,603
+Kolkata,2020,Good,7000
+Ahmedabad,2018,Satisfactory,1
+Patna,2020,Very Poor,1541
+Patna,2020,Severe,209
+Ahmedabad,2020,Good,23
+Gurugram,2020,Satisfactory,3077
+Gurugram,2020,Good,106
+Bengaluru,2020,Very Poor,78
+Kochi,2020,Good,16
+Amritsar,2020,Severe,18
+Chennai,2020,Severe,40
+Lucknow,2020,Moderate,4103
+Kolkata,2020,Moderate,7437
+Kolkata,2020,Satisfactory,8356
+Visakhapatnam,2020,Satisfactory,2162
+Visakhapatnam,2020,Poor,27
+Delhi,2020,Very Poor,26145
+Ahmedabad,2020,Very Poor,326
+Ahmedabad,2020,Severe,547
+Gurugram,2020,Moderate,7949
+Bengaluru,2020,Good,6463
+Aizawl,2020,Good,1685
+Chennai,2020,Very Poor,55
+Lucknow,2020,Good,607
+Patna,2017,Severe,674
+Delhi,2017,Severe,8396
+Brajrajnagar,2017,Very Poor,93
+Amritsar,2017,Good,432
+Hyderabad,2017,Satisfactory,7316
+Hyderabad,2017,Poor,750
+Chennai,2017,Satisfactory,7269
+Patna,2016,Very Poor,1520
+Ahmedabad,2016,Satisfactory,104
+Patna,2017,Satisfactory,46
+Delhi,2017,Satisfactory,1829
+Ahmedabad,2017,Severe,558
+Hyderabad,2017,Good,2450
+Hyderabad,2017,Severe,65
+Delhi,2016,Severe,6576
+Bengaluru,2016,Good,2291
+Lucknow,2016,Moderate,2822
+Visakhapatnam,2017,Satisfactory,740
+Patna,2017,Poor,414
+Ahmedabad,2017,Moderate,354
+Jorapokhar,2017,Moderate,1274
+Bengaluru,2016,Very Poor,286
+Chennai,2016,Very Poor,570
+Lucknow,2016,Satisfactory,1805
+Lucknow,2016,Good,616
+Visakhapatnam,2017,Moderate,1918
+Gurugram,2017,Very Poor,3002
+Gurugram,2017,Moderate,1221
+Jorapokhar,2017,Satisfactory,342
+Hyderabad,2017,Very Poor,132
+Lucknow,2017,Good,520
+Gurugram,2017,Good,6
+Patna,2016,Severe,865
+Gurugram,2016,Very Poor,1230
+Chennai,2016,Satisfactory,7826
+Patna,2017,Very Poor,1203
+Delhi,2017,Good,460
+Bengaluru,2017,Moderate,4365
+Brajrajnagar,2017,Moderate,60
+Amritsar,2017,Very Poor,909
+Amritsar,2017,Poor,596
+Chennai,2017,Very Poor,205
+Hyderabad,2016,Moderate,4995
+Gurugram,2017,Severe,886
+Jaipur,2017,Good,61
+Gurugram,2016,Poor,851
+Gurugram,2016,Severe,426
+Lucknow,2016,Severe,1498
+Amaravati,2017,Very Poor,23
+Visakhapatnam,2017,Poor,717
+Visakhapatnam,2017,Very Poor,47
+Patna,2017,Moderate,145
+Delhi,2017,Very Poor,17254
+Ahmedabad,2017,Very Poor,236
+Bengaluru,2017,Good,5296
+Brajrajnagar,2017,Poor,52
+Chennai,2017,Severe,73
+Visakhapatnam,2016,Good,70
+Delhi,2016,Poor,5247
+Ahmedabad,2016,Good,8
+Thiruvananthapuram,2017,Good,808
+Thiruvananthapuram,2017,Satisfactory,2451
+Jaipur,2017,Satisfactory,1123
+Visakhapatnam,2016,Moderate,2075
+Ahmedabad,2016,Poor,1187
+Chennai,2017,Good,585
+Lucknow,2017,Satisfactory,3265
+Patna,2016,Satisfactory,1030
+Delhi,2016,Moderate,7218
+Ahmedabad,2016,Severe,352
+Chennai,2016,Moderate,4345
+Lucknow,2016,Very Poor,4649
+Delhi,2017,Poor,5336
+Gurugram,2017,Satisfactory,813
+Bengaluru,2017,Severe,305
+Visakhapatnam,2016,Satisfactory,1569
+Ahmedabad,2016,Moderate,486
+Hyderabad,2016,Satisfactory,3563
+Lucknow,2016,Poor,1772
+Amaravati,2017,Moderate,498
+Ahmedabad,2017,Satisfactory,43
+Ahmedabad,2017,Poor,389
+Gurugram,2017,Poor,1155
+Jorapokhar,2017,Good,76
+Jaipur,2017,Very Poor,902
+Hyderabad,2017,Moderate,11497
+Chennai,2017,Poor,421
+Lucknow,2017,Poor,2350
+Delhi,2016,Very Poor,11211
+Ahmedabad,2016,Very Poor,463
+Amaravati,2017,Poor,310
+Thiruvananthapuram,2017,Poor,24
+Jaipur,2017,Moderate,2993
+Gurugram,2016,Satisfactory,1061
+Hyderabad,2016,Poor,490
+Chennai,2016,Severe,740
+Amaravati,2017,Satisfactory,6
+Jorapokhar,2017,Poor,64
+Bengaluru,2017,Very Poor,337
+Thiruvananthapuram,2017,Moderate,380
+Amritsar,2017,Moderate,1761
+Amritsar,2017,Severe,58
+Lucknow,2017,Severe,1867
+Visakhapatnam,2016,Poor,47
+Patna,2016,Poor,1277
+Bengaluru,2016,Severe,415
+Hyderabad,2016,Very Poor,251
+Visakhapatnam,2017,Good,74
+Amritsar,2017,Satisfactory,2206
+Jaipur,2017,Severe,67
+Patna,2016,Moderate,1225
+Delhi,2016,Good,53
+Bengaluru,2016,Moderate,7874
+Hyderabad,2016,Severe,143
+Bengaluru,2017,Satisfactory,10647
+Chennai,2017,Moderate,3296
+Lucknow,2017,Very Poor,6606
+Lucknow,2017,Moderate,2640
+Patna,2016,Good,51
+Delhi,2016,Satisfactory,2300
+Gurugram,2016,Moderate,1083
+Gurugram,2016,Good,166
+Chennai,2016,Poor,2534
+Delhi,2017,Moderate,4898
+Bengaluru,2017,Poor,304
+Jaipur,2017,Poor,1289
+Bengaluru,2016,Satisfactory,6658
+Bengaluru,2016,Poor,859
+Hyderabad,2016,Good,647
+Chennai,2016,Good,729
+Patna,2015,Moderate,92
+Delhi,2015,Moderate,7777
+Bengaluru,2015,Moderate,3489
+Bengaluru,2015,Severe,772
+Chennai,2015,Poor,1192
+Hyderabad,2015,Very Poor,548
+Lucknow,2015,Moderate,4290
+Ahmedabad,2015,Poor,1496
+Hyderabad,2015,Poor,683
+Hyderabad,2015,Good,1001
+Delhi,2015,Severe,6787
+Chennai,2015,Satisfactory,5411
+Patna,2015,Very Poor,721
+Ahmedabad,2015,Good,40
+Hyderabad,2015,Severe,167
+Bengaluru,2015,Satisfactory,5438
+Patna,2015,Severe,381
+Bengaluru,2015,Poor,278
+Hyderabad,2015,Satisfactory,2458
+Chennai,2015,Severe,451
+Hyderabad,2015,Moderate,3628
+Chennai,2015,Good,419
+Lucknow,2015,Satisfactory,2394
+Ahmedabad,2015,Severe,856
+Ahmedabad,2015,Satisfactory,187
+Bengaluru,2015,Good,3056
+Chennai,2015,Moderate,8231
+Lucknow,2015,Very Poor,1944
+Patna,2015,Satisfactory,8
+Delhi,2015,Very Poor,12731
+Delhi,2015,Good,31
+Ahmedabad,2015,Moderate,2051
+Lucknow,2015,Good,362
+Bengaluru,2015,Very Poor,509
+Chennai,2015,Very Poor,1022
+Lucknow,2015,Poor,818
+Patna,2015,Poor,169
+Delhi,2015,Poor,7325
+Delhi,2015,Satisfactory,1476
+Ahmedabad,2015,Very Poor,1271
+Lucknow,2015,Severe,1558

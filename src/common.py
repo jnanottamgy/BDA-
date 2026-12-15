@@ -89,8 +89,9 @@ def load_and_clean(spark, src):
     df = dedup.select(*cols)
 
     if src["mode"] == "station":
-        st = (spark.read.csv(str(src["stations"]), header=True)
-              .select(F.col("StationId").alias("key"), F.col("City").alias("city"), F.col("StationName").alias("station")))
+        st = spark.read.csv(str(src["stations"]), header=True)
+        st = st.toDF(*[c.lstrip("\ufeff").strip() for c in st.columns])   # the Kaggle stations.csv starts with a UTF-8 BOM
+        st = st.select(F.col("StationId").alias("key"), F.col("City").alias("city"), F.col("StationName").alias("station"))
         df = df.join(F.broadcast(st), "key", "left")
     else:
         df = df.withColumn("city", F.col("key")).withColumn("station", F.lit(None).cast("string"))

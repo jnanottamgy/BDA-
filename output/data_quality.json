@@ -1,0 +1,23 @@
+{
+  "file": "station_hour.csv",
+  "key": "StationId",
+  "raw_records": 2589083,
+  "duplicates_removed": 0,
+  "invalid_dropped": 547637,
+  "clean_records": 2041446,
+  "completeness_pct_raw": {
+    "PM2.5": 74.98,
+    "PM10": 56.77,
+    "NO": 78.61,
+    "NO2": 79.57,
+    "NOx": 81.04,
+    "NH3": 52.24,
+    "CO": 80.72,
+    "SO2": 71.31,
+    "O3": 71.96,
+    "Benzene": 66.72,
+    "Toluene": 59.74,
+    "Xylene": 19.85
+  },
+  "pipeline_seconds": 49.1
+}

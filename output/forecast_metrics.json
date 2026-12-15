@@ -1,0 +1,275 @@
+{
+  "model": "GBTRegressor (Spark MLlib)",
+  "horizon_h": 24,
+  "train_years": "2015-2018",
+  "test_years": "2019-2020",
+  "n_train": 804834,
+  "n_test": 1034951,
+  "metrics": {
+    "model": {
+      "mae": 27.976,
+      "rmse": 49.494,
+      "r2": 0.6,
+      "band_acc": 0.5139
+    },
+    "adaptive": {
+      "mae": 28.127,
+      "rmse": 51.987,
+      "r2": 0.5587,
+      "band_acc": 0.5311
+    },
+    "persistence": {
+      "mae": 28.964,
+      "rmse": 56.23,
+      "r2": 0.4837,
+      "band_acc": 0.5405
+    },
+    "climatology": {
+      "mae": 42.732,
+      "rmse": 64.319,
+      "r2": 0.3245,
+      "band_acc": 0.344
+    }
+  },
+  "alert": {
+    "threshold": 120,
+    "precision": 0.6813,
+    "recall": 0.6874,
+    "f1": 0.6844,
+    "support": 159222
+  },
+  "by_year": [
+    {
+      "yr": 2019,
+      "n": 656454,
+      "model": 30.356,
+      "adaptive": 31.478,
+      "persistence": 32.304,
+      "climatology": 41.754
+    },
+    {
+      "yr": 2020,
+      "n": 378497,
+      "model": 23.848,
+      "adaptive": 22.316,
+      "persistence": 23.17,
+      "climatology": 44.429
+    }
+  ],
+  "importance": [
+    {
+      "feature": "pm25_now",
+      "value": 0.5339
+    },
+    {
+      "feature": "clim",
+      "value": 0.1029
+    },
+    {
+      "feature": "pm25_mean168",
+      "value": 0.0654
+    },
+    {
+      "feature": "dow",
+      "value": 0.0536
+    },
+    {
+      "feature": "pm25_mean24",
+      "value": 0.0528
+    },
+    {
+      "feature": "month_cos",
+      "value": 0.0445
+    },
+    {
+      "feature": "month_sin",
+      "value": 0.0278
+    },
+    {
+      "feature": "pm25_lag24",
+      "value": 0.0272
+    },
+    {
+      "feature": "pm10_now",
+      "value": 0.0235
+    },
+    {
+      "feature": "pm25_lag1",
+      "value": 0.0231
+    },
+    {
+      "feature": "no2_now",
+      "value": 0.0154
+    },
+    {
+      "feature": "co_now",
+      "value": 0.0132
+    },
+    {
+      "feature": "hour_sin",
+      "value": 0.011
+    },
+    {
+      "feature": "hour_cos",
+      "value": 0.0057
+    }
+  ],
+  "per_city": [
+    {
+      "city": "Ahmedabad",
+      "n": 11509,
+      "mae_model": 19.519,
+      "mae_persistence": 21.494
+    },
+    {
+      "city": "Aizawl",
+      "n": 1781,
+      "mae_model": 8.673,
+      "mae_persistence": 8.377
+    },
+    {
+      "city": "Amaravati",
+      "n": 10400,
+      "mae_model": 11.285,
+      "mae_persistence": 10.419
+    },
+    {
+      "city": "Amritsar",
+      "n": 11627,
+      "mae_model": 19.33,
+      "mae_persistence": 21.453
+    },
+    {
+      "city": "Bengaluru",
+      "n": 87601,
+      "mae_model": 12.972,
+      "mae_persistence": 13.538
+    },
+    {
+      "city": "Bhopal",
+      "n": 6441,
+      "mae_model": 17.749,
+      "mae_persistence": 18.389
+    },
+    {
+      "city": "Brajrajnagar",
+      "n": 8014,
+      "mae_model": 24.365,
+      "mae_persistence": 25.425
+    },
+    {
+      "city": "Chandigarh",
+      "n": 6310,
+      "mae_model": 14.33,
+      "mae_persistence": 14.601
+    },
+    {
+      "city": "Chennai",
+      "n": 40599,
+      "mae_model": 20.089,
+      "mae_persistence": 21.78
+    },
+    {
+      "city": "Coimbatore",
+      "n": 6523,
+      "mae_model": 9.535,
+      "mae_persistence": 9.459
+    },
+    {
+      "city": "Delhi",
+      "n": 443490,
+      "mae_model": 41.265,
+      "mae_persistence": 42.238
+    },
+    {
+      "city": "Ernakulam",
+      "n": 3127,
+      "mae_model": 9.109,
+      "mae_persistence": 9.679
+    },
+    {
+      "city": "Gurugram",
+      "n": 27489,
+      "mae_model": 31.529,
+      "mae_persistence": 32.906
+    },
+    {
+      "city": "Guwahati",
+      "n": 11187,
+      "mae_model": 28.788,
+      "mae_persistence": 27.355
+    },
+    {
+      "city": "Hyderabad",
+      "n": 65887,
+      "mae_model": 10.367,
+      "mae_persistence": 10.524
+    },
+    {
+      "city": "Jaipur",
+      "n": 36194,
+      "mae_model": 15.351,
+      "mae_persistence": 16.809
+    },
+    {
+      "city": "Jorapokhar",
+      "n": 7493,
+      "mae_model": 19.034,
+      "mae_persistence": 19.085
+    },
+    {
+      "city": "Kochi",
+      "n": 3498,
+      "mae_model": 12.324,
+      "mae_persistence": 13.359
+    },
+    {
+      "city": "Kolkata",
+      "n": 59452,
+      "mae_model": 18.818,
+      "mae_persistence": 18.601
+    },
+    {
+      "city": "Lucknow",
+      "n": 47090,
+      "mae_model": 37.761,
+      "mae_persistence": 41.035
+    },
+    {
+      "city": "Mumbai",
+      "n": 79057,
+      "mae_model": 13.608,
+      "mae_persistence": 13.764
+    },
+    {
+      "city": "Patna",
+      "n": 25723,
+      "mae_model": 25.368,
+      "mae_persistence": 25.689
+    },
+    {
+      "city": "Shillong",
+      "n": 4139,
+      "mae_model": 13.289,
+      "mae_persistence": 13.091
+    },
+    {
+      "city": "Talcher",
+      "n": 7976,
+      "mae_model": 26.224,
+      "mae_persistence": 25.876
+    },
+    {
+      "city": "Thiruvananthapuram",
+      "n": 12058,
+      "mae_model": 9.578,
+      "mae_persistence": 10.643
+    },
+    {
+      "city": "Visakhapatnam",
+      "n": 10286,
+      "mae_model": 16.195,
+      "mae_persistence": 16.489
+    }
+  ]
+}
