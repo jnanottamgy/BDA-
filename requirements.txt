@@ -1,5 +1,9 @@
-pyspark>=3.5
-pandas>=2.0
-pyarrow>=14
-matplotlib>=3.8
-seaborn>=0.13
+# AirScope batch layer. Tested with Python 3.13 + OpenJDK 21 (Spark 4 needs Java 17 or newer).
+# If "pip install pyspark" fails with "AttributeError: install_layout" (Debian/Ubuntu system Python),
+# run: pip install --use-pep517 pyspark==4.0.1
+pyspark==4.0.1
+numpy>=1.26          # tested 2.5.3 (needed by Spark MLlib)
+pandas>=2.0          # tested 3.0.5
+pyarrow>=14          # tested 26.0.1
+matplotlib>=3.8      # tested 3.11.2
+seaborn>=0.13        # tested 0.13.2
