@@ -26,13 +26,27 @@ os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
 os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
 print("\nStarting Apache Spark ...", flush=True)
-spark = (SparkSession.builder.appName("AirScope - Live Big Data Demo").master("local[*]")
-         .config("spark.driver.memory", "2g").config("spark.sql.shuffle.partitions", "8")
-         .config("spark.ui.port", "4040").config("spark.sql.session.timeZone", "UTC").getOrCreate())
+try:
+    spark = (SparkSession.builder.appName("AirScope - Live Big Data Demo").master("local[*]")
+             .config("spark.driver.memory", "2g").config("spark.sql.shuffle.partitions", "8")
+             .config("spark.driver.host", "127.0.0.1").config("spark.driver.bindAddress", "127.0.0.1")
+             .config("spark.ui.port", "4040").config("spark.sql.session.timeZone", "UTC").getOrCreate())
+except Exception as e:
+    msg = str(e)
+    print("\n" + "!" * 70 + "\nSPARK COULD NOT START:\n" + msg[:1500] + "\n" + "!" * 70)
+    if "getSubject" in msg or "security manager" in msg:
+        print("Cause: your Java is too NEW. Spark needs Java 17 or 21. run_demo.bat installs Java 17 for you.")
+    elif "UnsupportedClassVersion" in msg or "class file version" in msg:
+        print("Cause: your Java is too OLD. Spark needs Java 17 or 21. run_demo.bat installs Java 17 for you.")
+    elif "JAVA_GATEWAY" in msg or "Java gateway" in msg or "JAVA_HOME" in msg:
+        print("Cause: Java was not found or crashed. Run run_demo.bat (it sets up Java 17), not this file directly.")
+    print("JAVA_HOME =", os.environ.get("JAVA_HOME"))
+    sys.exit(1)
 spark.sparkContext.setLogLevel("ERROR")
 ui = spark.sparkContext.uiWebUrl or "http://localhost:4040"
 ui = ui.split("://")[0] + "://localhost:" + ui.rsplit(":", 1)[-1]
-print(f"Spark {spark.version} is running on {spark.sparkContext.defaultParallelism} cores. Dashboard: {ui}", flush=True)
+print("\n" + "=" * 70 + f"\n  SPARK {spark.version} IS RUNNING on {spark.sparkContext.defaultParallelism} cores"
+      f"\n  OPEN THIS IN CHROME:  {ui}\n  Keep this window open - closing it stops Spark.\n" + "=" * 70, flush=True)
 if "--auto" not in sys.argv:
     webbrowser.open(ui)
 
@@ -40,8 +54,8 @@ if "--auto" not in sys.argv:
 schema = T.StructType([T.StructField("StationId", T.StringType()), T.StructField("Datetime", T.StringType())]
                       + [T.StructField(p, T.DoubleType()) for p in POLS]
                       + [T.StructField("AQI", T.DoubleType()), T.StructField("AQI_Bucket", T.StringType())])
-raw = spark.read.csv(str(DATA / "station_hour.csv"), header=True, schema=schema)
-st = spark.read.csv(str(DATA / "stations.csv"), header=True)
+raw = spark.read.csv((DATA / "station_hour.csv").as_posix(), header=True, schema=schema)
+st = spark.read.csv((DATA / "stations.csv").as_posix(), header=True)
 st = st.toDF(*[c.lstrip("﻿").strip() for c in st.columns])          # the Kaggle file starts with a BOM
 
 # 2. Clean + broadcast join + time features, cached in memory (see the Storage tab)
@@ -69,7 +83,7 @@ def by_hour():
 
 def lockdown():
     print("\n[Spark SQL] COVID lockdown: Mar-May 2020 vs Mar-May 2017-2019")
-    spark.sql("""SELECT CASE WHEN year = 2020 THEN 'Mar-May 2020 (lockdown)' ELSE 'Mar-May 2017-2019' END AS period,
+    spark.sql("""SELECT CASE WHEN year = 2020 THEN '2020 LOCKDOWN' ELSE '2017-2019 normal' END AS period,
                         ROUND(AVG(`PM2.5`),1) AS pm25, ROUND(AVG(PM10),1) AS pm10, ROUND(AVG(NO2),1) AS no2
                  FROM aq WHERE month IN (3,4,5) AND year BETWEEN 2017 AND 2020 GROUP BY 1 ORDER BY 1""").show()
 
