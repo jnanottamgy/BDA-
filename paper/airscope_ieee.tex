@@ -1,0 +1,454 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{multirow}
+\usepackage{array}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+\input{results.tex}   % every number below is generated from the pipeline outputs (make_assets.py)
+
+\begin{document}
+
+\title{AirScope: Scalable Analysis, Sensor-Fault Detection and Drift-Aware Forecasting of Hourly Indian Air-Quality Data with Apache Spark}
+
+\author{\IEEEauthorblockN{Jnanottam}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{and Engineering} \\
+\textit{Ramaiah Institute of Technology}\\
+Bengaluru, India}
+\and
+\IEEEauthorblockN{Harshavardha Satish Kumar}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{and Engineering} \\
+\textit{Ramaiah Institute of Technology}\\
+Bengaluru, India}
+\and
+\IEEEauthorblockN{Uzma Sultana}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{and Engineering} \\
+\textit{Ramaiah Institute of Technology}\\
+Bengaluru, India}
+}
+
+\maketitle
+
+\begin{abstract}
+India's Central Pollution Control Board (CPCB) records pollutant concentrations every hour at continuous monitoring stations, producing millions of incomplete and noisy readings that are difficult to process on a single machine. This paper presents AirScope, a Lambda-style big data framework built on Apache Spark that processes \NRaw{} hourly station records (110 stations, \NCities{} cities, 2015--2020). A PySpark batch layer ingests the data with explicit cleaning rules, retains \PctKept\% of rows, stores a columnar Parquet copy that is \PqRatio{} times smaller than the raw CSV, and computes temporal, spatial and event analyses with Spark SQL and window functions. Beyond descriptive analysis, the framework contributes (i)~window-function sensor-health scoring that found \SnFlatH{} flat-lined hours and \SnSpikes{} spikes, (ii)~a leakage-free 24-hour-ahead PM2.5 forecaster using Spark MLlib gradient-boosted trees, evaluated against persistence and climatology, with an online bias correction for concept drift, and (iii)~a serving layer and application that turn results into decisions for citizens, employers and regulators. On the real data, winter PM2.5 (\Winter{}~\textmu g/m\textsuperscript{3}) was \WinMonRatio{} times the monsoon level, PM2.5 fell by \LkPMtfAbs\% during the 2020 lockdown and rose by \DwMean\% on average around Diwali. The forecaster reduced RMSE by \RMSEGain\% relative to persistence, and the correction lowered 2020 error during the lockdown regime. A time and space comparison with Pandas on one 4-core machine showed Pandas answering queries faster (\BPandasFull{}~s versus \BSparkFull{}~s), while Spark's columnar cache needed \MemRatio{} times less memory and both engines returned identical results.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Apache Spark, big data analytics, air quality, PM2.5, Lambda architecture, sensor fault detection, concept drift, gradient-boosted trees, time and space complexity
+\end{IEEEkeywords}
+
+\section{Introduction}
+Fine particulate matter (PM2.5) is among the most harmful air pollutants. The World Health Organization's 2021 guideline for 24-hour mean PM2.5 is 15~\textmu g/m\textsuperscript{3} \cite{who2021}, whereas India's national standard is 60~\textmu g/m\textsuperscript{3} and the CPCB National Air Quality Index (AQI) classifies readings into six categories from Good to Severe \cite{cpcb2014}. The CPCB and State Pollution Control Boards operate continuous ambient air-quality monitoring stations that report a dozen pollutants every hour. A public compilation of these readings for 2015--2020 contains \NRaw{} station-hours \cite{kaggle}, with substantial missing data and sensor artefacts.
+
+Such data exhibits the classic properties of big data: volume (millions of rows and \CsvMB~MB of CSV), variety (pollutants, AQI labels and station metadata), veracity (completeness between \CompXyl\% and \CompNOx\% per pollutant) and velocity (a new reading per station every hour). Bogomolov and Plotnikov \cite{bogomolov2024} argued that big data technologies such as PySpark suit atmospheric monitoring data and compared Pandas with PySpark as a step towards predictive models. Benchmark conclusions of this kind depend on the data and hardware used, and three practical questions remain open, which this work addresses: data quality beyond missing values (e.g., stuck sensors), honest forecasting under changing conditions, and the conversion of analysis into actionable decisions.
+
+This paper makes the following contributions:
+\begin{itemize}
+\item A reproducible PySpark batch pipeline over \NRaw{} CPCB station-hours with explicit cleaning rules, completeness accounting and columnar Parquet storage.
+\item A window-function sensor-health score that detects flat-lined and spiking monitors and data gaps at scale.
+\item Event-impact analyses of the 2020 COVID-19 lockdown and of five Diwali festivals using seasonally matched baselines.
+\item A 24-hour-ahead PM2.5 forecaster built with Spark MLlib gradient-boosted trees (GBT), with a strict time split, naive baselines, a per-year drift analysis and an online bias correction that needs no retraining.
+\item A time and space complexity comparison of PySpark and Pandas with correctness verification.
+\item A Lambda-style serving layer and application that combines the batch results with a live forecast feed.
+\end{itemize}
+Section~II reviews related work, Section~III describes the data, Section~IV the architecture and Section~V the methods. Section~VI gives the setup, Section~VII the results, Section~VIII discusses them and Section~IX concludes.
+
+\section{Related Work}
+\subsection{Big Data Processing Engines}
+Apache Spark generalises MapReduce with in-memory resilient distributed datasets and a unified engine for SQL, streaming and machine learning \cite{zaharia2016}. Spark SQL adds a relational DataFrame API and the Catalyst optimiser \cite{armbrust2015}, and MLlib provides distributed learning algorithms including gradient-boosted trees and k-means \cite{meng2016}. Pandas is the de facto single-machine DataFrame library for Python \cite{mckinney2010} and is the usual baseline against which Spark's overheads are judged. Columnar formats such as Apache Parquet reduce storage and input/output for analytical scans \cite{parquet}.
+
+\subsection{Big Data for Air Quality}
+Bogomolov and Plotnikov \cite{bogomolov2024} proposed a PySpark processing model for data from gas-analysis stations and compared it with Pandas. Shih \textit{et al.} \cite{shih2021} designed a Spark-based framework for PM2.5 forecasting. The present work extends this line by evaluating against naive baselines with a time-based split, by studying concept drift \cite{gama2014} explicitly, and by adding automated sensor-health analysis on Indian CPCB data.
+
+\subsection{Architectures and Algorithms}
+The Lambda architecture combines a batch layer over the full history with a low-latency speed layer and a serving layer \cite{marz2015}. DuckDB-wasm brings an analytical SQL engine into the web browser \cite{kohn2022}, which AirScope uses to serve and recompute results client-side. Gradient boosting builds an additive model of regression trees fitted to residuals \cite{friedman2001}; k-means clustering \cite{lloyd1982} with scalable initialisation \cite{bahmani2012} and the silhouette criterion \cite{rousseeuw1987} are used to group cities. For public communication, Berkeley Earth's rule of thumb equates 22~\textmu g/m\textsuperscript{3} of PM2.5 over a day to one cigarette \cite{muller2015}.
+
+\section{Data and Problem Formulation}
+\subsection{Dataset}
+The study uses \texttt{station\_hour.csv} (\NRaw{} rows from 110 stations), \texttt{stations.csv} (230 stations with name, city and state) and, for the browser application, \texttt{city\_hour.csv} (707,875 rows) \cite{kaggle}. Each hourly row contains PM2.5, PM10, NO, NO$_2$, NO$_x$, NH$_3$, CO, SO$_2$, O$_3$, benzene, toluene and xylene (\textmu g/m\textsuperscript{3}; CO in mg/m\textsuperscript{3}), an AQI value and an AQI category label. After cleaning, \NStValid{} stations in \NCities{} cities have valid readings between January 2015 and July 2020.
+
+\subsection{AQI Computation}
+For pollutant $p$ with concentration $C_p$ in the breakpoint interval $[B_{lo}, B_{hi}]$ mapped to index range $[I_{lo}, I_{hi}]$, the CPCB sub-index and overall AQI are \cite{cpcb2014}
+\begin{equation}
+I_p=\frac{I_{hi}-I_{lo}}{B_{hi}-B_{lo}}\,(C_p-B_{lo})+I_{lo},\qquad \mathrm{AQI}=\max_p I_p. \label{eq:aqi}
+\end{equation}
+Table~\ref{tab:aqi} lists the PM2.5 breakpoints used throughout this paper to colour and classify results.
+
+\begin{table}[t]
+\caption{CPCB AQI Categories for 24-Hour PM2.5}
+\label{tab:aqi}
+\centering
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Category} & \textbf{PM2.5 (\textmu g/m\textsuperscript{3})} & \textbf{AQI range} \\
+\hline
+Good & 0--30 & 0--50 \\
+Satisfactory & 31--60 & 51--100 \\
+Moderate & 61--90 & 101--200 \\
+Poor & 91--120 & 201--300 \\
+Very Poor & 121--250 & 301--400 \\
+Severe & $>$250 & 401--500 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Problem Statement}
+Let $c_{s,t}$ denote the PM2.5 concentration at station $s$ and hour $t$. The research questions are: (RQ1) when are concentrations highest by month, season and hour; (RQ2) which cities and stations are most polluted and how AQI categories are distributed; (RQ3) how the 2020 lockdown and Diwali changed concentrations; (RQ4) how complete and trustworthy the sensor data is; (RQ5) how well $c_{s,t+24}$ can be forecast from information available at $t$; and (RQ6) how PySpark compares with Pandas in time and memory.
+
+\section{System Architecture}
+Fig.~\ref{fig:arch} shows the architecture. The \emph{batch layer} is a set of PySpark jobs that run over the complete history: cleaning, analyses, sensor health, forecasting, clustering and benchmarking. The jobs share one cleaned Parquet copy and write two serving files, \texttt{insights.json} (20 result sets defined by a documented data contract) and \texttt{forecast\_metrics.json}. The \emph{speed layer} runs in the browser: it requests hourly forecasts from the Copernicus Atmosphere Monitoring Service (CAMS) model through the Open-Meteo API \cite{openmeteo}, computes the Indian AQI with (\ref{eq:aqi}), and selects clean-air windows. The \emph{serving layer} is a single-file web application that loads the serving files, or recomputes the same result sets from \texttt{city\_hour.csv} with DuckDB-wasm \cite{kohn2022}, so raw data never leaves the user's machine.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{fig/architecture.png}
+\caption{AirScope architecture: a PySpark batch layer over CPCB history, a live speed layer and a serving layer feeding citizen, business, government and AI-assistant views.}
+\label{fig:arch}
+\end{figure*}
+
+\section{Methodology}
+\subsection{Ingestion and Cleaning}
+The CSV is read with Spark and every pollutant's completeness (numeric values divided by rows) is measured on the raw file. Duplicate (StationId, Datetime) rows are removed. Values are cast to numbers, and a value outside its physical range (0--1000~\textmu g/m\textsuperscript{3}; PM10 up to 2000; CO up to 200~mg/m\textsuperscript{3}) is set to null rather than dropping the row. Rows with an unparsable timestamp, or with neither PM2.5 nor PM10, are dropped. Station names and cities are attached with a broadcast join, so the large table is never shuffled, and year, month, hour and season (Winter: Dec--Feb, Summer: Mar--May, Monsoon: Jun--Sep, Post-monsoon: Oct--Nov) are derived. The result is written once as Parquet and reused by all later jobs.
+
+\subsection{Analytical Queries}
+Temporal and spatial results are Spark SQL aggregations grouped by (year, month), hour, season, city, station, city~$\times$~month and city~$\times$~month~$\times$~hour. Daily means per city are computed from days with at least 16 valid hours and classified with Table~\ref{tab:aqi}.
+
+\subsection{Event-Impact Analysis}
+For an event window $E$ and a baseline window $B$, the change is
+\begin{equation}
+\Delta = 100\left(\bar{c}_E/\bar{c}_B - 1\right)\ \%. \label{eq:delta}
+\end{equation}
+For the lockdown, $E$ is March--May 2020 and $B$ is March--May 2017--2019, which controls for seasonality; per-city changes use cities with more than 200 readings in each period. For each Diwali from 2015 to 2019, $E$ is Diwali day and the next day, and $B$ is the symmetric window from 7 to 3 days before and from 3 to 7 days after, which separates the festival spike from the general post-monsoon rise.
+
+\subsection{Sensor-Health Scoring}
+A stuck analyser can repeat one plausible value and pass range checks. AirScope therefore orders each station's readings by time and uses window functions (Algorithm~\ref{alg:sensor}). A flatline is a run of at least six consecutive hourly readings, exactly one hour apart, with an identical value. A spike is a reading that exceeds three times the mean of the previous 24~h (with at least 12 readings in that window) and exceeds it by more than 150~\textmu g/m\textsuperscript{3}. With $m$ the percentage of missing hours, $f$ the percentage of flat-lined hours and $k$ the spikes per 1000 readings, the health score is
+\begin{equation}
+S=100-\min(40,0.4m)-\min(40,2f)-\min(20,10k), \label{eq:score}
+\end{equation}
+rounded and clamped to $[0,100]$.
+
+\begin{algorithm}[t]
+\caption{Window-Function Sensor-Health Scoring (per station)}
+\label{alg:sensor}
+\begin{algorithmic}[1]
+\REQUIRE readings $(t_i, c_i)$ of station $s$ ordered by time
+\ENSURE flat-lined hours, spikes and score $S$
+\FOR{each reading $i$ (Spark window partitioned by $s$)}
+\STATE $same_i \gets (c_i = c_{i-1}) \wedge (t_i - t_{i-1} = 1\,\mathrm{h})$ \COMMENT{LAG}
+\STATE $run_i \gets$ running sum of $\neg same$ \COMMENT{run identifier}
+\STATE $\mu_i, n_i \gets$ mean and count of $c$ in $[t_i-24\,\mathrm{h}, t_i)$
+\STATE $spike_i \gets (n_i \ge 12) \wedge (c_i > 3\mu_i) \wedge (c_i - \mu_i > 150)$
+\ENDFOR
+\STATE $flat \gets$ total length of runs with length $\ge 6$
+\STATE $m \gets 100\,(1 - present / expected\ hours)$
+\STATE compute $S$ with (\ref{eq:score})
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{24-Hour-Ahead Forecasting}
+The target is $y_{s,t} = c_{s,t+24}$, obtained with a distributed self-join on station and time. The 14 features at time $t$ are the current PM2.5, its trailing 24-h and 7-day means, PM2.5 1~h and 24~h earlier, current PM10, NO$_2$ and CO, hour and month encoded as sine--cosine pairs, the day of the week, and a city~$\times$~month~$\times$~hour climatology computed from the training years only, to avoid leakage. The data is split by time: rows with $t$ in 2015--2018 (and target before 2019) train the model (\NTrain{} rows) and rows in 2019--2020 test it (\NTest{} rows). The model is an MLlib GBT regressor with 40 iterations, maximum depth 5, step size 0.1 and subsampling rate 0.8, with mean imputation of missing features. It is compared with persistence ($\hat{y}_{s,t}=c_{s,t}$) and climatology. Metrics are the mean absolute error (MAE), root mean square error (RMSE), coefficient of determination ($R^2$), the share of forecasts in the correct AQI band and, for alerts at PM2.5~$>$~120~\textmu g/m\textsuperscript{3}, precision and recall:
+\begin{equation}
+\mathrm{MAE}=\tfrac{1}{N}\textstyle\sum|y-\hat{y}|,\quad \mathrm{RMSE}=\sqrt{\tfrac{1}{N}\sum(y-\hat{y})^2}. \label{eq:metrics}
+\end{equation}
+
+A model trained on 2015--2018 assumes stationary conditions, which the 2020 lockdown violated. Following the concept-drift literature \cite{gama2014}, AirScope adds an \emph{online bias correction} that uses only targets already observed at time $t$:
+\begin{equation}
+\tilde{y}_{s,t} = \hat{y}_{s,t}\cdot \mathrm{clip}\!\left(\frac{\sum_{\tau\in W_t} y_{s,\tau}}{\sum_{\tau\in W_t}\hat{y}_{s,\tau}},\,0.5,\,2\right), \label{eq:oc}
+\end{equation}
+where $W_t$ contains the feature times from $t-192$~h to $t-24$~h, i.e., the targets of the previous seven days. The correction is a Spark range window and needs no retraining (Algorithm~\ref{alg:fc}).
+
+\begin{algorithm}[t]
+\caption{Drift-Aware 24-h Forecast}
+\label{alg:fc}
+\begin{algorithmic}[1]
+\REQUIRE cleaned table $A$; split year 2018
+\ENSURE metrics of GBT, GBT+OC and baselines
+\STATE $X_t \gets$ features at $t$; $y \gets c_{t+24}$ via self-join on $(s, t+24\,\mathrm{h})$
+\STATE $clim \gets$ mean PM2.5 by (city, month, hour) on training years
+\STATE $model \gets$ GBT(40, depth 5).fit($A_{\le 2018}$)
+\FOR{each test row $(s,t)$}
+\STATE $\hat{y} \gets model(X_t)$; compute $\tilde{y}$ with (\ref{eq:oc})
+\ENDFOR
+\STATE report (\ref{eq:metrics}), $R^2$, band accuracy, alerts and MAE per year
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Clustering}
+Each city is described by its 12 monthly mean PM2.5 values divided by its overall mean, the logarithm of its mean PM2.5, its PM2.5/PM10 ratio and its diurnal amplitude. Features are standardised, MLlib k-means is run for $k=2,\dots,6$, and the $k$ that maximises the mean silhouette $s(i)=\left(b(i)-a(i)\right)/\max\{a(i),b(i)\}$ is selected \cite{rousseeuw1987}.
+
+\subsection{Performance Evaluation}
+Three queries, mean PM2.5 per station (Q1), mean PM2.5 per month (Q2) and row counts per hour and AQI category (Q3), are executed in PySpark and Pandas on 25\%, 50\% and 100\% of the rows, \BRuns{} times each, after both engines hold the data in memory. The speedup is $T_{\mathrm{Pandas}}/T_{\mathrm{Spark}}$. Correctness is checked by comparing the monthly means of the two engines. Space is measured as the deep memory usage of the Pandas DataFrame, the in-memory size of the same rows in Spark's columnar cache, and the on-disk sizes of the CSV and the Parquet copy.
+
+\subsection{Serving Layer and Application}
+The application converts results into decisions. Citizens see the live AQI, health advice from the CPCB categories, exposure expressed as cigarette equivalents \cite{muller2015}, and the cleanest two-hour window of the day, chosen by minimising the mean forecast PM2.5 over consecutive hours between 06:00 and 21:00, in English, Hindi and Kannada. Employers enter their sites and receive a weekly action plan (normal, advisory, masks or work-from-home) derived from the daily AQI band, an annual risk score from the CPCB history and an illustrative mitigation budget. Regulators see sensor health, event impacts and city clusters.
+
+\section{Experimental Setup}
+All experiments ran in Spark local mode on the machine in Table~\ref{tab:env}. The full batch layer (cleaning, serving files, GBT, clustering, benchmark and charts) completed in 256~s, of which cleaning, Parquet writing and the core analyses took \CleanSec~s. An end-to-end smoke test on generated data verifies the pipeline; it was used only for testing, and all reported results come from the real dataset.
+
+\begin{table}[t]
+\caption{Experimental Environment}
+\label{tab:env}
+\centering
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Item} & \textbf{Specification} \\
+\hline
+Processor & Intel Xeon @ 2.10~GHz, 4 vCPUs \\
+Memory & 15~GiB RAM \\
+OS & Linux 6.18 (x86\_64) \\
+Software & Python \PyVer, PySpark \SparkVer, OpenJDK 21 \\
+Baseline & Pandas \PandasVer \\
+Browser engine & DuckDB-wasm 1.29.0, Chart.js 4.4.1 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Results}
+\subsection{Data Quality}
+Table~\ref{tab:dq} summarises data quality. No duplicates were present, but \PctDrop\% of rows had no usable PM2.5 or PM10 value, and PM10 was only \CompPMten\% complete. These figures are reported rather than silently dropped because every later comparison depends on them.
+
+\begin{table}[t]
+\caption{Data-Quality Summary (Station-Level File)}
+\label{tab:dq}
+\centering
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{|l|r|}
+\hline
+\textbf{Measure} & \textbf{Value} \\
+\hline
+Raw records & \NRaw \\
+Duplicate rows removed & \NDup \\
+Rows dropped (no timestamp or PM) & \NDrop \\
+Clean records & \NClean{} (\PctKept\%) \\
+Stations / cities with valid data & \NStValid{} / \NCities \\
+Completeness PM2.5 / PM10 & \CompPMtf\% / \CompPMten\% \\
+Completeness NO$_2$ / CO / O$_3$ & \CompNOtwo\% / \CompCO\% / \CompOthree\% \\
+Completeness NH$_3$ / xylene & \CompNHthree\% / \CompXyl\% \\
+CSV / Parquet size & \CsvMB{} / \PqMB{} MB \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Temporal Patterns (RQ1)}
+Fig.~\ref{fig:monthly} shows a strong annual cycle. The highest monthly mean PM2.5 was \MonMaxVal~\textmu g/m\textsuperscript{3} in \MonMax{} and the lowest was \MonMinVal~\textmu g/m\textsuperscript{3} in \MonMin. Seasonal means (Fig.~\ref{fig:hour}b) were \Winter{} in winter, \Postmon{} post-monsoon, \Summer{} in summer and \Monsoon{} in the monsoon (\textmu g/m\textsuperscript{3}). The diurnal cycle (Fig.~\ref{fig:hour}a) was lowest at \HrMin{} (\HrMinVal) and highest at \HrMax{} (\HrMaxVal), consistent with a shallow nocturnal boundary layer trapping emissions. This hourly profile is what the application's clean-air windows exploit.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/monthly.pdf}
+\caption{Monthly mean PM2.5 and PM10 across all stations, 2015--2020.}
+\label{fig:monthly}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/hour_season.pdf}
+\caption{(a) Mean PM2.5 by hour of day; (b) mean PM2.5 by season, coloured by CPCB category.}
+\label{fig:hour}
+\end{figure}
+
+\subsection{Spatial Patterns and AQI Categories (RQ2)}
+Fig.~\ref{fig:cities} ranks the cities. \CityOne{} (\CityOneVal), \CityTwo{} (\CityTwoVal), \CityThree{} (\CityThreeVal) and \CityFour{} (\CityFourVal) had the highest mean PM2.5, and \CityLast{} (\CityLastVal) the lowest; \NAboveForty{} of \NCities{} cities exceeded the annual standard of 40~\textmu g/m\textsuperscript{3}. The most polluted station was \StOne{} (\StOneVal). By the dataset's AQI labels, \SevCity{} spent \SevPct\% of hours in the Severe category, and \GoodCity{} spent \GoodPct\% of hours in Good. Of \CityDays{} city-days with at least 16 valid hours, \VPPct\% were Very Poor or Severe.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/cities.pdf}
+\caption{Mean PM2.5 by city, coloured by CPCB category; the dotted line marks the annual standard.}
+\label{fig:cities}
+\end{figure}
+
+\subsection{Event Impacts (RQ3)}
+Across all station-hours (Fig.~\ref{fig:lock}a), the lockdown months showed lower PM2.5 (\LkPMtf\%), PM10 (\LkPMten\%), NO$_2$ (\LkNOtwo\%), CO (\LkCO\%), SO$_2$ (\LkSOtwo\%) and O$_3$ (\LkOthree\%) than the same months of 2017--2019. \LkNDown{} of \LkNCity{} cities with sufficient data improved (Fig.~\ref{fig:lock}b), led by \LkBestCity{} (\LkBest\%); \LkUpCity{} (+\LkUp\%) was the only exception. Weather and station coverage also differ between years, so these are associations rather than causal estimates.
+
+Around Diwali (Fig.~\ref{fig:diwali}), mean PM2.5 over \DwN{} city-years was \DwMean\% higher than the symmetric baseline (median \DwMed\%). The hourly mean peaked at \DwPeak~\textmu g/m\textsuperscript{3}, \DwPeakH~h after 00:00 on Diwali day, i.e., in the early hours following Diwali night.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig/lockdown.pdf}
+\caption{March--May 2020 compared with March--May 2017--2019: (a) mean concentrations over all station-hours with percentage change; (b) change in mean PM2.5 per city.}
+\label{fig:lock}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/diwali.pdf}
+\caption{Mean hourly PM2.5 around Diwali over all cities and the 2015--2019 festivals.}
+\label{fig:diwali}
+\end{figure}
+
+\subsection{Sensor Health (RQ4)}
+Of \SnSeries{} station series, \SnFlatSeries{} contained flat-lined runs (\SnFlatH{} hours in total) and \SnSpikeSeries{} contained spikes (\SnSpikes{} readings). The mean score was \SnAvg/100, and \SnBelowSeventy{} stations scored below 70. Table~\ref{tab:sensors} lists the five lowest-scoring stations. Missing data dominates their penalties, but several Delhi stations also show long flatlines and frequent spikes. Spikes are flagged for review rather than removed, because genuine events such as Diwali night also produce sharp rises.
+
+\begin{table}[t]
+\caption{Five Lowest-Scoring Monitoring Stations}
+\label{tab:sensors}
+\centering
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{|l|l|c|c|c|c|}
+\hline
+\textbf{Station} & \textbf{City} & \textbf{$S$} & \textbf{Miss. \%} & \textbf{Flat h} & \textbf{Spikes} \\
+\hline
+\SensorRows
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Forecasting (RQ5)}
+Table~\ref{tab:fc} reports test results on 2019--2020. The GBT reduced RMSE by \RMSEGain\% and MAE by \MAEGain\% relative to persistence and raised $R^2$ from \RsqPer{} to \RsqGbt. Persistence retained slightly higher AQI-band accuracy, so the main gain lies in avoiding large errors, which RMSE penalises. Current PM2.5 accounted for \ImpOne\% of the GBT's feature importance and the climatology for \ImpTwo\%. For ``Very Poor or worse'' alerts, the corrected forecast reached a precision of \AlertP{} and a recall of \AlertR{} over \AlertN{} events.
+
+\begin{table}[t]
+\caption{24-Hour-Ahead PM2.5 Forecast on 2019--2020 (\NTest{} Rows)}
+\label{tab:fc}
+\centering
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{$R^2$} & \textbf{Band acc.} \\
+\hline
+GBT (MLlib) & \MaeGbt & \RmseGbt & \RsqGbt & \BandGbt\% \\
+GBT + online corr. & \MaeOc & \RmseOc & \RsqOc & \BandOc\% \\
+Persistence & \MaePer & \RmsePer & \RsqPer & \BandPer\% \\
+Climatology & \MaeCli & \RmseCli & \RsqCli & \BandCli\% \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:year} and Fig.~\ref{fig:fc}b expose concept drift. In 2019 the static GBT had the lowest MAE and the correction slightly increased error. In 2020, which includes the lockdown, the corrected forecast had the lowest MAE of all methods (\YBOc{} against \YBGbt{} for the static GBT and \YBPer{} for persistence). The correction therefore helps after a regime change but adds noise in stationary periods. Triggering it only when recent errors drift is a natural refinement. In the browser, a ridge regression on the city-level file behaved similarly: MAE 23.12 when static and 19.03 with the correction, against 19.40 for persistence.
+
+\begin{table}[t]
+\caption{MAE by Test Year}
+\label{tab:year}
+\centering
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{|c|r|c|c|c|c|}
+\hline
+\textbf{Year} & \textbf{Rows} & \textbf{GBT} & \textbf{GBT+OC} & \textbf{Persist.} & \textbf{Clim.} \\
+\hline
+\multicolumn{6}{|c|}{MAE in \textmu g/m\textsuperscript{3}} \\
+\hline
+2019 & \YAN & \YAGbt & \YAOc & \YAPer & \YACli \\
+2020 & \YBN & \YBGbt & \YBOc & \YBPer & \YBCli \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/forecast.pdf}
+\caption{(a) MAE and RMSE (hatched) of each forecast on the test years; (b) MAE by test year. OC: online correction.}
+\label{fig:fc}
+\end{figure}
+
+\subsection{City Clusters}
+The silhouette score was highest for $k=\KBest$ (\SilBest). One cluster contained \CluZeroN{} cities (\CluZeroCities) with a mean PM2.5 of \CluZeroPM~\textmu g/m\textsuperscript{3}. The other contained \CluOneN{} cities, including Delhi, Lucknow and Patna, with a mean of \CluOnePM~\textmu g/m\textsuperscript{3} and a larger winter-to-monsoon ratio (\CluOneWM{} against \CluZeroWM). The modest silhouette value suggests a continuum of pollution regimes rather than sharply separated groups.
+
+\subsection{Time Complexity (RQ6)}
+All three benchmark queries are single scans with hash aggregation, so their cost is $O(n)$ in the number of rows. Table~\ref{tab:bench} and Fig.~\ref{fig:cx}a--b show that Pandas time grew almost linearly with the data, whereas PySpark time stayed between 0.96 and 1.48~s, dominated by fixed scheduling and shuffle overhead. Pandas was faster at every size on this single machine, but the speedup rose from \BSpQ{} to \BSpF{} as data grew. A Spark advantage is therefore expected only at larger volumes or on a cluster, which was not measured here. The monthly means of the two engines agreed to within $\BDiff$~\textmu g/m\textsuperscript{3}, so the results are identical. As in \cite{bogomolov2024}, the two libraries are compared directly; at this scale the outcome depends on the metric, with Pandas ahead on time and Spark ahead on memory.
+
+\begin{table}[t]
+\caption{Mean Query Time over \BRuns{} Runs (Data in Memory, 4 Cores)}
+\label{tab:bench}
+\centering
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{|c|r|c|c|c|}
+\hline
+\textbf{Data} & \textbf{Rows} & \textbf{Pandas (s)} & \textbf{PySpark (s)} & \textbf{Speedup} \\
+\hline
+25\% & \BARows & \BAP & \BAS & \BAX \\
+50\% & \BBRows & \BBP & \BBS & \BBX \\
+100\% & \BCRows & \BCP & \BCS & \BCX \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Space Complexity (RQ6)}
+Memory also grows as $O(n)$ for both engines but with different constants (Fig.~\ref{fig:cx}c): about \BprPandas{} bytes per row in Pandas against \BprSpark{} bytes per row in Spark's compressed columnar cache, i.e., \MemPandas{} against \MemSpark~MB for all rows, \MemRatio{} times less. On disk, the cleaned Parquet copy occupied \PqMB~MB against \CsvMB~MB for the raw CSV, \PqPct\% of the original (Fig.~\ref{fig:cx}d). Spark can also spill partitions to disk, so unlike Pandas it is not bounded by one machine's RAM.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig/complexity.pdf}
+\caption{Time and space complexity: (a) query time against data size; (b) speedup $T_{\mathrm{Pandas}}/T_{\mathrm{Spark}}$; (c) in-memory size against data size; (d) on-disk size of the raw CSV and the cleaned Parquet copy.}
+\label{fig:cx}
+\end{figure*}
+
+\subsection{Serving Layer and Application}
+In the browser, DuckDB-wasm recomputed every result set from \texttt{city\_hour.csv} (707,875 rows) in 10.4~s on the same machine. Fig.~\ref{fig:app} shows two views: the live view, with the Indian AQI computed by (\ref{eq:aqi}), health advice, exposure and clean-air windows, and the employer view, with a colour-coded weekly action plan for each site. Live values come from the CAMS model, not from CPCB stations, and are labelled as such in the interface.
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}{0.49\textwidth}\centering\includegraphics[width=\linewidth]{fig/app_live.png}\\[-1pt]{\footnotesize (a)}\end{minipage}\hfill
+\begin{minipage}{0.49\textwidth}\centering\includegraphics[width=\linewidth]{fig/app_work.png}\\[-1pt]{\footnotesize (b)}\end{minipage}
+\caption{AirScope application: (a) live view with Indian AQI, health advice, cigarette equivalent and clean-air windows; (b) workforce view with a weekly action plan per office.}
+\label{fig:app}
+\end{figure*}
+
+\section{Discussion}
+Table~\ref{tab:compare} contrasts this work with the base study as summarised in its abstract. Three lessons emerge. First, data quality must be measured rather than assumed: a fifth of the rows were unusable and window functions exposed thousands of stuck-sensor hours that range checks miss. Second, a forecast must be judged against naive baselines over time, since a model that wins in 2019 can lose in 2020; the online correction offers a cheap speed-layer remedy. Third, on a single machine the benefits of Spark lie in memory efficiency, columnar storage and a path to scale-out rather than raw speed at a few million rows.
+
+\begin{table}[t]
+\caption{Comparison with the Base Study}
+\label{tab:compare}
+\centering
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{1.75cm}|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{3.3cm}|}
+\hline
+\textbf{Aspect} & \textbf{Base study \cite{bogomolov2024}} & \textbf{AirScope (this work)} \\
+\hline
+Data & Gas-analysis station data & \NRaw{} CPCB station-hours, India \\
+Processing & PySpark vs.\ Pandas & PySpark, Spark SQL, window functions, Parquet \\
+Data quality & Not reported in its abstract & Completeness, cleaning rules, sensor-health score \\
+Prediction & Proposed as next step & MLlib GBT, baselines, time split, drift correction \\
+Performance & Pandas vs.\ PySpark & Time and space, three sizes, correctness check \\
+Output & Processing model and comparison & Serving layer, live application \\
+\hline
+\end{tabular}
+\end{table}
+
+\emph{Threats to validity.} All measurements come from one 4-core machine, so cluster behaviour was not measured. Missing data and station coverage vary across years, the event analyses are associational, and the live view relies on a global model forecast. The business figures in the application are illustrative assumptions.
+
+\section{Conclusion and Future Work}
+This paper presented AirScope, a Lambda-style big data framework that processes \NRaw{} hourly CPCB station records with Apache Spark. It cleans and stores the data reproducibly, characterises when and where PM2.5 is highest, quantifies the lockdown (\LkPMtf\%) and Diwali (+\DwMean\%) effects, scores sensor health, forecasts PM2.5 24~h ahead with a \RMSEGain\% RMSE reduction over persistence, and handles concept drift with an online correction. A time and space comparison showed that Pandas is faster at this scale on one machine, while Spark uses \MemRatio{} times less memory and returns identical results. Future work will deploy the pipeline on a multi-node cluster with newer CPCB data to locate the scale at which Spark overtakes Pandas, tune the GBT with MLlib cross-validation, trigger the correction with a drift detector, and replace the global model in the speed layer with a live CPCB feed.
+
+\section*{Acknowledgment}
+The authors thank Dr.~Ganeshayya Shidaganti, Course Coordinator of Big Data Analytics (CSE557), and the Department of Computer Science and Engineering, Ramaiah Institute of Technology, Bengaluru, for their guidance and support. The data were collected by the Central Pollution Control Board, India.
+
+% balance the columns of the last page (IEEEtran HOWTO)
+\IEEEtriggeratref{11}
+\begin{thebibliography}{00}
+\bibitem{who2021} World Health Organization, \textit{WHO Global Air Quality Guidelines: Particulate Matter (PM2.5 and PM10), Ozone, Nitrogen Dioxide, Sulfur Dioxide and Carbon Monoxide}. Geneva, Switzerland: WHO, 2021.
+\bibitem{cpcb2014} Central Pollution Control Board, ``National Air Quality Index,'' Ministry of Environment, Forest and Climate Change, Government of India, New Delhi, India, 2014.
+\bibitem{kaggle} Central Pollution Control Board, ``Air quality data in India (2015--2020),'' Kaggle dataset. [Online]. Available: \url{https://www.kaggle.com/datasets/rohanrao/air-quality-data-in-india}
+\bibitem{bogomolov2024} D.~N. Bogomolov and S.~B. Plotnikov, ``The possibilities of using big data technologies in solving problems of processing data on atmospheric air pollution,'' \textit{Computational Nanotechnology}, vol.~11, no.~1, pp.~162--170, 2024, doi: 10.33693/2313-223X-2024-11-1-162-170.
+\bibitem{zaharia2016} M.~Zaharia \textit{et al.}, ``Apache Spark: A unified engine for big data processing,'' \textit{Commun. ACM}, vol.~59, no.~11, pp.~56--65, 2016.
+\bibitem{armbrust2015} M.~Armbrust \textit{et al.}, ``Spark SQL: Relational data processing in Spark,'' in \textit{Proc. ACM SIGMOD Int. Conf. Manage. Data}, 2015, pp.~1383--1394.
+\bibitem{meng2016} X.~Meng \textit{et al.}, ``MLlib: Machine learning in Apache Spark,'' \textit{J. Mach. Learn. Res.}, vol.~17, no.~34, pp.~1--7, 2016.
+\bibitem{mckinney2010} W.~McKinney, ``Data structures for statistical computing in Python,'' in \textit{Proc. 9th Python in Science Conf. (SciPy)}, Austin, TX, USA, 2010.
+\bibitem{parquet} The Apache Software Foundation, ``Apache Parquet documentation.'' [Online]. Available: \url{https://parquet.apache.org/docs/}
+\bibitem{shih2021} D.-H. Shih, T.~H. To, L.~S.~P. Nguyen, T.-W. Wu, and W.-T. You, ``Design of a Spark big data framework for PM2.5 air pollution forecasting,'' \textit{Int. J. Environ. Res. Public Health}, vol.~18, no.~13, Art. no.~7087, 2021, doi: 10.3390/ijerph18137087.
+\bibitem{gama2014} J.~Gama, I.~\v{Z}liobait\.{e}, A.~Bifet, M.~Pechenizkiy, and A.~Bouchachia, ``A survey on concept drift adaptation,'' \textit{ACM Comput. Surv.}, vol.~46, no.~4, Art. no.~44, 2014.
+\bibitem{marz2015} N.~Marz and J.~Warren, \textit{Big Data: Principles and Best Practices of Scalable Realtime Data Systems}. Shelter Island, NY, USA: Manning, 2015.
+\bibitem{kohn2022} A.~Kohn, D.~Moritz, M.~Raasveldt, H.~M\"{u}hleisen, and T.~Neumann, ``DuckDB-wasm: Fast analytical processing for the web,'' \textit{Proc. VLDB Endow.}, vol.~15, no.~12, pp.~3574--3577, 2022.
+\bibitem{friedman2001} J.~H. Friedman, ``Greedy function approximation: A gradient boosting machine,'' \textit{Ann. Statist.}, vol.~29, no.~5, pp.~1189--1232, 2001.
+\bibitem{lloyd1982} S.~P. Lloyd, ``Least squares quantization in PCM,'' \textit{IEEE Trans. Inf. Theory}, vol.~28, no.~2, pp.~129--137, Mar. 1982.
+\bibitem{bahmani2012} B.~Bahmani, B.~Moseley, A.~Vattani, R.~Kumar, and S.~Vassilvitskii, ``Scalable k-means++,'' \textit{Proc. VLDB Endow.}, vol.~5, no.~7, pp.~622--633, 2012.
+\bibitem{rousseeuw1987} P.~J. Rousseeuw, ``Silhouettes: A graphical aid to the interpretation and validation of cluster analysis,'' \textit{J. Comput. Appl. Math.}, vol.~20, pp.~53--65, 1987.
+\bibitem{muller2015} R.~A. Muller and E.~A. Muller, ``Air pollution and cigarette equivalence,'' Berkeley Earth, Berkeley, CA, USA, 2015.
+\bibitem{openmeteo} Open-Meteo, ``Air quality API.'' [Online]. Available: \url{https://open-meteo.com/en/docs/air-quality-api}
+\end{thebibliography}
+
+\end{document}

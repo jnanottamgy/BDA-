@@ -3,3 +3,7 @@ output/clean_parquet/
 output/clean_meta.json
 output/models/
 __pycache__/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/build.log
