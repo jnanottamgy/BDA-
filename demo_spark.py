@@ -1,46 +1,118 @@
-"""Live Spark demo: runs real Spark jobs on the CPCB data and keeps the Spark UI (http://localhost:4040) open.
+"""AirScope - LIVE Apache Spark demo on the real CPCB data (2.6 million rows).
 
-Run:  python demo_spark.py            (press Enter to stop)
-      python demo_spark.py --hold     (keeps running until killed; for servers)
+Starts Spark, opens Spark's web dashboard (http://localhost:4040) in the browser, and gives a menu:
+every choice runs a new Spark job that appears live in the dashboard.
+
+Run:   python demo_spark.py           (Windows: just double-click run_demo.bat)
+       python demo_spark.py --auto    (runs every query once and exits; for testing)
 """
+import os
 import sys
 import time
+import webbrowser
+from pathlib import Path
 
-from pyspark.sql import SparkSession, functions as F
+from pyspark.sql import SparkSession, functions as F, types as T
 from pyspark.sql.window import Window
 
-spark = (SparkSession.builder.appName("AirScope-Live-Demo").master("local[*]")
-         .config("spark.ui.port", "4040").config("spark.sql.shuffle.partitions", "8").getOrCreate())
-print("Spark", spark.version, "| UI:", spark.sparkContext.uiWebUrl, flush=True)
+HERE = Path(__file__).resolve().parent
+DATA = HERE / "data"
+POLS = ["PM2.5", "PM10", "NO", "NO2", "NOx", "NH3", "CO", "SO2", "O3", "Benzene", "Toluene", "Xylene"]
 
-df = spark.read.csv("data/station_hour.csv", header=True, inferSchema=True)
-st = spark.read.csv("data/stations.csv", header=True)
-st = st.toDF(*[c.lstrip("﻿") for c in st.columns])                     # the Kaggle file starts with a BOM
-df = (df.join(F.broadcast(st.select("StationId", "City")), "StationId")      # broadcast join
-        .withColumn("ts", F.to_timestamp("Datetime"))
-        .withColumn("month", F.month("ts")).withColumn("hour", F.hour("ts"))
-        .cache())                                                           # appears in the Storage tab
-print("Rows:", df.count(), flush=True)
+if not (DATA / "station_hour.csv").exists() or not (DATA / "stations.csv").exists():
+    sys.exit(f"Data not found. Put station_hour.csv and stations.csv in {DATA} (run_demo.bat downloads them).")
 
+os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
+
+print("\nStarting Apache Spark ...", flush=True)
+spark = (SparkSession.builder.appName("AirScope - Live Big Data Demo").master("local[*]")
+         .config("spark.driver.memory", "2g").config("spark.sql.shuffle.partitions", "8")
+         .config("spark.ui.port", "4040").config("spark.sql.session.timeZone", "UTC").getOrCreate())
+spark.sparkContext.setLogLevel("ERROR")
+ui = spark.sparkContext.uiWebUrl or "http://localhost:4040"
+ui = ui.split("://")[0] + "://localhost:" + ui.rsplit(":", 1)[-1]
+print(f"Spark {spark.version} is running on {spark.sparkContext.defaultParallelism} cores. Dashboard: {ui}", flush=True)
+if "--auto" not in sys.argv:
+    webbrowser.open(ui)
+
+# 1. Ingest with an explicit schema (faster and safer than guessing types)
+schema = T.StructType([T.StructField("StationId", T.StringType()), T.StructField("Datetime", T.StringType())]
+                      + [T.StructField(p, T.DoubleType()) for p in POLS]
+                      + [T.StructField("AQI", T.DoubleType()), T.StructField("AQI_Bucket", T.StringType())])
+raw = spark.read.csv(str(DATA / "station_hour.csv"), header=True, schema=schema)
+st = spark.read.csv(str(DATA / "stations.csv"), header=True)
+st = st.toDF(*[c.lstrip("﻿").strip() for c in st.columns])          # the Kaggle file starts with a BOM
+
+# 2. Clean + broadcast join + time features, cached in memory (see the Storage tab)
+df = (raw.dropDuplicates(["StationId", "Datetime"])
+         .withColumn("ts", F.to_timestamp("Datetime", "yyyy-MM-dd HH:mm:ss"))
+         .filter(F.col("ts").isNotNull() & (F.col("`PM2.5`").isNotNull() | F.col("PM10").isNotNull()))
+         .join(F.broadcast(st.select("StationId", "City")), "StationId")
+         .withColumn("year", F.year("ts")).withColumn("month", F.month("ts")).withColumn("hour", F.hour("ts"))
+         .cache())
+t = time.time()
+print(f"\nRaw rows: {raw.count():,}   Clean rows: {df.count():,}   ({time.time() - t:.1f} s)", flush=True)
 df.createOrReplaceTempView("aq")
-print("\nMost polluted cities (Spark SQL):", flush=True)
-spark.sql("SELECT City, ROUND(AVG(`PM2.5`),1) AS pm25, COUNT(*) AS readings FROM aq "
-          "GROUP BY City ORDER BY pm25 DESC").show(10)
 
-print("Mean PM2.5 by hour of day:", flush=True)
-df.groupBy("hour").agg(F.round(F.avg("`PM2.5`"), 1).alias("pm25")).orderBy("hour").show(24)
 
-print("Window function: previous hour's reading per station (LAG):", flush=True)
-w = Window.partitionBy("StationId").orderBy("ts")
-(df.withColumn("prev_pm25", F.lag("`PM2.5`").over(w))
-   .withColumn("stuck", (F.col("`PM2.5`") == F.col("prev_pm25")).cast("int"))
-   .groupBy("StationId").agg(F.sum("stuck").alias("repeated_readings"))
-   .orderBy(F.desc("repeated_readings")).show(5))
+def top_cities():
+    print("\n[Spark SQL] Most polluted cities by mean PM2.5")
+    spark.sql("SELECT City, ROUND(AVG(`PM2.5`),1) AS mean_pm25, COUNT(*) AS readings FROM aq "
+              "GROUP BY City ORDER BY mean_pm25 DESC").show(10)
 
-if "--hold" in sys.argv:
-    print("Spark is running; open the Spark UI. Ctrl+C to stop.", flush=True)
-    while True:
-        time.sleep(60)
-else:
-    input("Spark is running. Open http://localhost:4040, then press Enter to stop...")
+
+def by_hour():
+    print("\n[DataFrame API] Mean PM2.5 by hour of day")
+    df.groupBy("hour").agg(F.round(F.avg("`PM2.5`"), 1).alias("mean_pm25")).orderBy("hour").show(24)
+
+
+def lockdown():
+    print("\n[Spark SQL] COVID lockdown: Mar-May 2020 vs Mar-May 2017-2019")
+    spark.sql("""SELECT CASE WHEN year = 2020 THEN 'Mar-May 2020 (lockdown)' ELSE 'Mar-May 2017-2019' END AS period,
+                        ROUND(AVG(`PM2.5`),1) AS pm25, ROUND(AVG(PM10),1) AS pm10, ROUND(AVG(NO2),1) AS no2
+                 FROM aq WHERE month IN (3,4,5) AND year BETWEEN 2017 AND 2020 GROUP BY 1 ORDER BY 1""").show()
+
+
+def stuck_sensors():
+    print("\n[Window functions] Stuck sensors: same PM2.5 value hour after hour (LAG + running sum)")
+    w = Window.partitionBy("StationId").orderBy("ts")
+    s = (df.filter(F.col("`PM2.5`").isNotNull()).select("StationId", "City", "ts", F.col("`PM2.5`").alias("v"))
+           .withColumn("same", ((F.col("v") == F.lag("v").over(w)) &
+                                (F.col("ts").cast("long") - F.lag("ts").over(w).cast("long") == 3600)).cast("int"))
+           .withColumn("run", F.sum(1 - F.col("same")).over(w.rowsBetween(Window.unboundedPreceding, 0))))
+    runs = s.groupBy("StationId", "City", "run").agg(F.count("*").alias("len"))
+    (runs.filter("len >= 6").groupBy("StationId", "City").agg(F.sum("len").alias("stuck_hours"))
+         .orderBy(F.desc("stuck_hours")).show(10))
+
+
+def seasons():
+    print("\n[DataFrame API] Mean PM2.5 by season")
+    season = (F.when(F.col("month").isin(12, 1, 2), "Winter").when(F.col("month").isin(3, 4, 5), "Summer")
+               .when(F.col("month").between(6, 9), "Monsoon").otherwise("Post-monsoon"))
+    df.groupBy(season.alias("season")).agg(F.round(F.avg("`PM2.5`"), 1).alias("mean_pm25")).orderBy(F.desc("mean_pm25")).show()
+
+
+MENU = {"1": ("Most polluted cities (Spark SQL)", top_cities), "2": ("Pollution by hour of day", by_hour),
+        "3": ("Pollution by season", seasons), "4": ("COVID lockdown effect", lockdown),
+        "5": ("Find stuck sensors (window functions)", stuck_sensors)}
+
+if "--auto" in sys.argv:
+    for _, fn in MENU.values():
+        fn()
+    spark.stop()
+    sys.exit(0)
+
+top_cities()
+while True:
+    print(f"\nSpark dashboard: {ui}   (each query below appears there as a new job)")
+    for k, (label, _) in MENU.items():
+        print(f"  {k}. {label}")
+    choice = input("Choose 1-5, or q to quit: ").strip().lower()
+    if choice == "q":
+        break
+    if choice in MENU:
+        t = time.time()
+        MENU[choice][1]()
+        print(f"(done in {time.time() - t:.1f} s)")
 spark.stop()
